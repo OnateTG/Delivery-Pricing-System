@@ -1,0 +1,248 @@
+openapi: 3.1.0
+info:
+  title: geopricer — Delivery Infrastructure API
+  description: Provider-agnostic, ecommerce-agnostic delivery pricing engine
+  version: 0.1.0
+  contact: {}
+
+servers:
+  - url: http://localhost:3000
+    description: Development
+
+tags:
+  - name: Consumer
+    description: Ecommerce application endpoints
+  - name: Admin
+    description: Merchant/operator endpoints
+  - name: Health
+    description: Health check
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /v1/locations/search:
+    post:
+      tags: [Consumer]
+      summary: Search locations via configured provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                sessionToken:
+                  type: string
+                bias:
+                  type: object
+                limit:
+                  type: integer
+                  default: 5
+      responses:
+        '200':
+          description: Search results
+
+  /v1/locations/resolve-selection:
+    post:
+      tags: [Consumer]
+      summary: Resolve a selected location to normalized coordinates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [providerReference]
+              properties:
+                providerReference:
+                  type: string
+                sessionToken:
+                  type: string
+                bias:
+                  type: object
+      responses:
+        '200':
+          description: Normalized location
+
+  /v1/locations/geocode:
+    post:
+      tags: [Consumer]
+      summary: Geocode an address string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+      responses:
+        '200':
+          description: Normalized location
+
+  /v1/locations/reverse:
+    post:
+      tags: [Consumer]
+      summary: Reverse geocode coordinates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [latitude, longitude]
+              properties:
+                latitude:
+                  type: number
+                longitude:
+                  type: number
+      responses:
+        '200':
+          description: Normalized location
+
+  /v1/locations/validate:
+    post:
+      tags: [Consumer]
+      summary: Validate a location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Validation result
+
+  /v1/routes/calculate:
+    post:
+      tags: [Consumer]
+      summary: Calculate a route
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [origin, destination]
+              properties:
+                origin:
+                  type: object
+                  required: [latitude, longitude]
+                destination:
+                  type: object
+                  required: [latitude, longitude]
+                routingProfile:
+                  type: string
+                  enum: [pricing, eta]
+                  default: pricing
+                departAt:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Route result
+
+  /v1/delivery/availability:
+    post:
+      tags: [Consumer]
+      summary: Check if a destination is serviceable by configured delivery zones
+      security:
+        - ApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fulfillmentLocationId, destination]
+              properties:
+                fulfillmentLocationId:
+                  type: string
+                destination:
+                  type: object
+                  required: [latitude, longitude]
+      responses:
+        '200':
+          description: Availability result
+
+  /v1/delivery/quote:
+    post:
+      tags: [Consumer]
+      summary: Create a delivery quote
+      security:
+        - IdempotencyKey: []
+        - ApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fulfillmentLocationId, destination]
+              properties:
+                fulfillmentLocationId:
+                  type: string
+                destination:
+                  type: object
+                  required: [latitude, longitude]
+                destinationFormattedAddress:
+                  type: string
+      responses:
+        '200':
+          description: Delivery quote
+
+  /v1/delivery/quote/{quoteId}/redeem:
+    post:
+      tags: [Consumer]
+      summary: Redeem a delivery quote
+      security:
+        - IdempotencyKey: []
+        - ApiKey: []
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Redeemed quote
+
+  /v1/providers/capabilities:
+    get:
+      tags: [Consumer]
+      summary: Provider capabilities
+      responses:
+        '200':
+          description: Capabilities
+
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-Delivery-Api-Key
+    IdempotencyKey:
+      type: apiKey
+      in: header
+      name: Idempotency-Key

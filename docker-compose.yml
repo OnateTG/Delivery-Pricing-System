@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-postgis
+    container_name: geopricer-postgres
+    environment:
+      POSTGRES_USER: geopricer
+      POSTGRES_PASSWORD: geopricer_dev
+      POSTGRES_DB: geopricer
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U geopricer"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: geopricer-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
