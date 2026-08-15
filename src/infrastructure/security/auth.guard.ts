@@ -13,7 +13,7 @@ export class ApiKeyGuard implements CanActivate {
       throw new UnauthorizedException('Missing API key');
     }
 
-    const hashSecret = this.config.get<string>('API_KEY_HASH_SECRET');
+    const hashSecret = this.config.get<string>('API_KEY_HASH_SECRET') ?? '';
     // In production: verify argon2 hash against stored merchant credential
     // For Phase 0: placeholder — domain logic enforced in Phase 7+
     const isValid = this.verifyApiKey(apiKey, hashSecret);

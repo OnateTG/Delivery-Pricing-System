@@ -1,14 +1,14 @@
-import { pgTable, uuid, varchar, char, enum, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, text, timestamp } from 'drizzle-orm/pg-core';
 import { createId } from '@paralleldrive/cuid2';
 
 export const merchants = pgTable('merchants', {
   id: uuid('id').primaryKey().$defaultFn(() => createId()),
   name: varchar('name', { length: 255 }).notNull(),
-  defaultCountryCode: char('default_country_code', { length: 2 }).notNull(),
-  defaultCurrency: char('default_currency', { length: 3 }).notNull(),
-  distanceUnit: enum('distance_unit', ['meters', 'kilometers']).default('meters').notNull(),
+  defaultCountryCode: varchar('default_country_code', { length: 2 }).notNull(),
+  defaultCurrency: varchar('default_currency', { length: 3 }).notNull(),
+  distanceUnit: text('distance_unit', { enum: ['meters', 'kilometers'] }).default('meters').notNull(),
   geographicBias: varchar('geographic_bias', { length: 1024 }).default('{}'),
-  status: enum('status', ['active', 'suspended']).default('active').notNull(),
+  status: text('status', { enum: ['active', 'suspended'] }).default('active').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
