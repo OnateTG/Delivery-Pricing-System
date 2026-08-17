@@ -9,6 +9,7 @@ export const merchants = pgTable('merchants', {
   distanceUnit: text('distance_unit', { enum: ['meters', 'kilometers'] }).default('meters').notNull(),
   geographicBias: varchar('geographic_bias', { length: 1024 }).default('{}'),
   status: text('status', { enum: ['active', 'suspended'] }).default('active').notNull(),
+  organizationId: uuid('organization_id'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

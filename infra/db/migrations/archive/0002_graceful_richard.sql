@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS "delivery_zones_area_idx" ON "delivery_zones" USING gist ("area");
+CREATE INDEX IF NOT EXISTS "location_resolutions_location_idx" ON "location_resolutions" USING gist ("location");

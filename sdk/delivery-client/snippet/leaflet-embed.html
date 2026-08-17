@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delivery Location Picker</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; }
+    #map { height: 60vh; width: 100%; }
+    .panel { padding: 16px; }
+    .search-box { display: flex; gap: 8px; }
+    .search-box input { flex: 1; padding: 8px; }
+    .results { margin-top: 8px; }
+    .result-item { padding: 8px; border-bottom: 1px solid #eee; cursor: pointer; }
+    .result-item:hover { background: #f5f5f5; }
+    .selected { margin-top: 12px; padding: 12px; background: #e8f5e9; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>Select Delivery Location</h2>
+    <div class="search-box">
+      <input id="searchInput" type="text" placeholder="Search address..." />
+      <button id="searchBtn">Search</button>
+    </div>
+    <div id="results" class="results"></div>
+    <div id="selected" class="selected" style="display:none;"></div>
+  </div>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    // In production, import the SDK from your installed package:
+    // import { DeliveryClient } from '@geopricer/delivery-client';
+
+    const API_BASE = window.GEOPRICER_API_BASE || 'http://localhost:3000';
+    const API_KEY = window.GEOPRICER_API_KEY || '';
+
+    const client = {
+      async searchLocations(input) {
+        const res = await fetch(`${API_BASE}/v1/locations/search`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
+          body: JSON.stringify(input),
+        });
+        return res.json();
+      },
+      async resolveSelection(providerReference) {
+        const res = await fetch(`${API_BASE}/v1/locations/resolve-selection`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
+          body: JSON.stringify({ providerReference }),
+        });
+        return res.json();
+      },
+    };
+
+    const map = L.map('map').setView([4.8156, 7.0498], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors',
+    }).addTo(map);
+
+    let marker = null;
+
+    document.getElementById('searchBtn').addEventListener('click', async () => {
+      const query = document.getElementById('searchInput').value.trim();
+      if (!query) return;
+
+      const result = await client.searchLocations({ query, limit: 5 });
+      const resultsDiv = document.getElementById('results');
+      resultsDiv.innerHTML = '';
+
+      if (result.suggestions.length === 0) {
+        resultsDiv.innerHTML = '<div>No results found</div>';
+        return;
+      }
+
+      result.suggestions.forEach((suggestion) => {
+        const item = document.createElement('div');
+        item.className = 'result-item';
+        item.textContent = suggestion.formattedAddress;
+        item.addEventListener('click', async () => {
+          const resolved = await client.resolveSelection(suggestion.providerReference);
+          const selectedDiv = document.getElementById('selected');
+          selectedDiv.style.display = 'block';
+          selectedDiv.innerHTML = `
+            <strong>Selected:</strong> ${resolved.formattedAddress}<br/>
+            <strong>Coordinates:</strong> ${resolved.coordinates.latitude.toFixed(6)}, ${resolved.coordinates.longitude.toFixed(6)}<br/>
+            <strong>Confidence:</strong> ${resolved.confidence}
+          `;
+
+          if (marker) map.removeLayer(marker);
+          marker = L.marker([resolved.coordinates.latitude, resolved.coordinates.longitude])
+            .addTo(map)
+            .bindPopup(resolved.formattedAddress)
+            .openPopup();
+          map.setView([resolved.coordinates.latitude, resolved.coordinates.longitude], 16);
+        });
+        resultsDiv.appendChild(item);
+      });
+    });
+  </script>
+</body>
+</html>

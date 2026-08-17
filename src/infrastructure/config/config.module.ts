@@ -12,6 +12,8 @@ const envSchema = z.object({
   GOOGLE_BROWSER_KEY: z.string().optional(),
   GOOGLE_PLACES_BASE_URL: z.string().url().default('https://places.googleapis.com/v1'),
   GOOGLE_ROUTES_BASE_URL: z.string().url().default('https://routes.googleapis.com/directions/v2'),
+  GEOAPIFY_API_KEY: z.string().optional(),
+  LOCATIONIQ_API_KEY: z.string().optional(),
   API_KEY_HASH_SECRET: z.string().min(1),
   HMAC_SECRET: z.string().min(1),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
@@ -28,6 +30,10 @@ const envSchema = z.object({
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(60000),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(60),
   RATE_LIMIT_QUOTE_MAX_REQUESTS: z.coerce.number().default(30),
+  PROVIDER_HTTP_TIMEOUT_MS: z.coerce.number().default(10000),
+  PROVIDER_HTTP_MAX_RETRIES: z.coerce.number().default(3),
+  PROVIDER_HTTP_RETRY_INITIAL_DELAY_MS: z.coerce.number().default(500),
+  PROVIDER_HTTP_RETRY_MAX_DELAY_MS: z.coerce.number().default(5000),
 });
 
 @Module({

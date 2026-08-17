@@ -10,7 +10,12 @@ import * as schema from './schema';
     {
       provide: 'DATABASE_CONNECTION',
       useFactory: (config: ConfigService) => {
-        const pool = new Pool({ connectionString: config.get<string>('DATABASE_URL') });
+        const pool = new Pool({
+          connectionString: config.get<string>('DATABASE_URL'),
+          max: 20,
+          idleTimeoutMillis: 30000,
+          connectionTimeoutMillis: 5000,
+        });
         return drizzle(pool, { schema });
       },
       inject: [ConfigService],

@@ -44,3 +44,4 @@ jobs:
       - run: npm run lint
       - run: npm run test
       - run: npm run db:push -- --force
+      - run: npx tsx scripts/verify-migrations.ts
